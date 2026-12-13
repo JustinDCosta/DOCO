@@ -18,6 +18,7 @@ RUN uv sync --frozen --no-dev --no-install-project
 COPY backend/doco ./doco
 COPY --from=web /web/dist ./web
 ENV PATH=/opt/venv/bin:$PATH DOCO_DATA=/data DOCO_WEB=/app/web PYTHONDONTWRITEBYTECODE=1 \
+    DOCO_REQUIRE_MARKER=1 \
     OMP_THREAD_LIMIT=1
 USER 1000:1000
 EXPOSE 8000

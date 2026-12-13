@@ -6,10 +6,13 @@ import sqlite3
 from pathlib import Path
 
 import httpx
+import pytest
+from fastapi.testclient import TestClient
 
 from doco import db, library, security, worker
-from doco.backup import drive, sync
+from doco.backup import disk, drive, sync
 from doco.config import config
+from doco.main import app
 from doco.processing import pipeline
 
 from test_backup import LETTER, add, files, mirrors  # noqa: F401
@@ -130,3 +133,32 @@ def test_too_many_files_are_refused_out_loud(admin):
         res = admin.post(path, files=batch)
         assert res.status_code == 413 and "50" in res.json()["detail"]
     assert admin.get("/api/documents").json()["total"] == 0
+
+
+def test_an_unmounted_library_stops_the_app_from_starting(tmp_path, monkeypatch):
+    """Starting blank would let the next visitor claim the server as admin."""
+    monkeypatch.setattr(config, "data_dir", tmp_path / "empty-mountpoint")
+    monkeypatch.setattr(config, "require_marker", True)
+    monkeypatch.setattr(config, "worker", False)
+    config.data_dir.mkdir()
+    with pytest.raises(RuntimeError, match="not mounted"), TestClient(app):
+        pass
+    assert list(config.data_dir.iterdir()) == []
+
+    (config.data_dir / disk.MARKER).touch()
+    with TestClient(app) as client:
+        assert client.get("/api/session").json()["needs_setup"]
+
+
+def test_restore_accepts_a_prepared_folder_and_marks_it(admin, mirrors, tmp_path):
+    add(admin)
+    sync.snapshots()
+    target = tmp_path / "rebuilt"
+    target.mkdir()
+    (target / disk.MARKER).touch()
+    assert restorer().restore(mirrors["beta"], target) == 1
+    assert (target / disk.MARKER).is_file()
+
+    fresh = tmp_path / "also-rebuilt"
+    restorer().restore(mirrors["beta"], fresh)
+    assert (fresh / disk.MARKER).is_file()

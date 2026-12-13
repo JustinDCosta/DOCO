@@ -25,10 +25,12 @@ You need Docker.
 
 ```bash
 cp .env.example .env    # pick your folders and, optionally, an AI provider
-./scripts/deploy.sh
+./scripts/deploy.sh --init   # first time only; later just ./scripts/deploy.sh
 ```
 
 Open `http://your-server:8095` and create the first account. That one is the admin.
+
+Each folder gets a `.doco-volume` file. If a disk isn't mounted the file is missing: DOCO skips that backup, and refuses to start at all if it is the library, rather than coming up empty.
 
 The `.env` file holds your API key, so it is ignored by git.
 

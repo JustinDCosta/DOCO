@@ -12,13 +12,18 @@ import sys
 from pathlib import Path
 
 
+# DOCO won't start on a library folder without this file.
+MARKER = ".doco-volume"
+
+
 def restore(backup: Path, data: Path) -> int:
     snapshots = sorted((backup / "_database").glob("doco-*.db"))
     if not snapshots:
         sys.exit(f"No database snapshot found in {backup / '_database'}")
-    if data.exists() and any(data.iterdir()):
+    if data.exists() and any(p.name != MARKER for p in data.iterdir()):
         sys.exit(f"{data} is not empty. Choose a new folder.")
     (data / "archive").mkdir(parents=True, exist_ok=True)
+    (data / MARKER).touch()
     shutil.copyfile(snapshots[-1], data / "doco.db")
     key = backup / "_database" / "secret.key"
     if key.exists():
