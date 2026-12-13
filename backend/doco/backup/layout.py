@@ -19,7 +19,7 @@ def safe(name: str, limit: int = 90) -> str:
 def relative_path(doc, owner_name: str) -> str:
     """Sam/2026/Bills/2026-11-04 Electricity [12].pdf"""
     day = doc["doc_date"] or datetime.fromtimestamp(doc["created_at"], timezone.utc).date().isoformat()
-    who = "Family" if doc["shared"] else safe(owner_name, 40)
+    who = safe(owner_name, 40)
     name = f"{day} {safe(doc['title'])} [{doc['id']}]{library.best_file(doc).suffix}"
     path = PurePosixPath(who) / day[:4] / library.TYPES[doc["doc_type"]] / name
     if doc["deleted_at"]:

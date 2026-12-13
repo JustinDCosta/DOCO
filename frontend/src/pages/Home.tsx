@@ -14,6 +14,7 @@ function greeting() {
 
 export default function Home() {
   const { user, types } = useApp()
+  const mine = `/library/${user.id}`
   const { data, error, reload } = useGet<Overview>('/overview', (o) => (o.processing ? 2500 : false))
   const [over, setOver] = useState(false)
   const { run } = useUpload(reload)
@@ -67,14 +68,14 @@ export default function Home() {
             </section>
           </div>
           <aside>
-            <Link to="/library" className="total">
+            <Link to={mine} className="total">
               <span className="numeral">{data.total}</span>
               <span className="muted">{data.total === 1 ? 'document' : 'documents'} kept</span>
             </Link>
             <ul className="list compact">
               {Object.entries(data.types).sort((a, b) => b[1] - a[1]).map(([key, count]) => (
                 <li key={key}>
-                  <Link to={`/library?type=${key}`} className="row">
+                  <Link to={`${mine}/${key}`} className="row">
                     <span className="row-main">{types[key]}</span>
                     <span className="row-end">{count}</span>
                   </Link>

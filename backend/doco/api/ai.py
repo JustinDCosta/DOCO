@@ -21,6 +21,7 @@ class Provider(BaseModel):
 
 class Question(BaseModel):
     question: str = Field(min_length=3, max_length=500)
+    owner: int | None = None
 
 
 def _public(row) -> dict:
@@ -94,6 +95,6 @@ def ask(body: Question, user=Depends(security.current_user)):
     if not user["ai_enabled"]:
         raise HTTPException(403, "AI is turned off for your account.")
     try:
-        return service.ask(user, body.question)
+        return service.ask(user, body.question, body.owner)
     except providers.AIError as exc:
         raise HTTPException(502, str(exc))

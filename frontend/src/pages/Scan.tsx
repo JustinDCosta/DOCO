@@ -18,7 +18,7 @@ export default function Scan() {
   const [view, setView] = useState<'edges' | 'result'>('edges')
   const [preview, setPreview] = useState('')
   const [title, setTitle] = useState('')
-  const [shared, setShared] = useState(false)
+  const [keepPrivate, setKeepPrivate] = useState(false)
   const [busy, setBusy] = useState('')
   const camera = useRef<HTMLInputElement>(null)
   const gallery = useRef<HTMLInputElement>(null)
@@ -48,7 +48,7 @@ export default function Scan() {
     try {
       if (others.length) {
         setBusy('Adding files…')
-        const [first] = await upload(others, shared)
+        const [first] = await upload(others, keepPrivate)
         toast(`Added ${others.length === 1 ? 'the file' : `${others.length} files`}`)
         if (!photos.length && !pages.length) return navigate(others.length === 1 ? `/documents/${first.id}` : '/library')
       }
@@ -72,7 +72,7 @@ export default function Scan() {
   async function save() {
     setBusy('Saving…')
     try {
-      const made = await api.post<{ id: number }>('/scan/finish', { pages, title, shared })
+      const made = await api.post<{ id: number }>('/scan/finish', { pages, title, private: keepPrivate })
       navigate(`/documents/${made.id}`, { replace: true })
     } catch (e) {
       toast((e as Error).message)
@@ -149,7 +149,7 @@ export default function Scan() {
 
       <div className="form grouped finish">
         <label>Name<input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Leave empty to name it for me" maxLength={160} /></label>
-        <label className="switch">Share with family<input type="checkbox" checked={shared} onChange={(e) => setShared(e.target.checked)} /></label>
+        <label className="switch">Keep private<input type="checkbox" checked={keepPrivate} onChange={(e) => setKeepPrivate(e.target.checked)} /></label>
       </div>
       <button className="button wide" disabled={!!busy} onClick={save}>
         {busy || `Save ${pages.length === 1 ? 'document' : `${pages.length} pages`}`}

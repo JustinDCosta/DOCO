@@ -115,6 +115,8 @@ input[type='checkbox']:checked::after { transform: translateX(18px); }
 a.row, button.row { cursor: pointer; transition: opacity 0.15s; }
 a.row:hover, button.row:hover { opacity: 0.65; }
 .list.compact .row { min-height: 44px; font-size: 0.93rem; }
+.folders .row { min-height: 50px; }
+.row.bare { color: var(--muted); }
 .row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .row-title { font-weight: 520; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .row-sub { color: var(--muted); font-size: 0.82rem; }

@@ -93,11 +93,17 @@ export default function Document() {
               <textarea rows={2} defaultValue={doc.notes} disabled={!editable}
                         onBlur={(e) => e.target.value !== doc.notes && save({ notes: e.target.value })} />
             </label>
-            <label className="switch">Share with family
-              <input type="checkbox" checked={doc.shared} disabled={!editable}
-                     onChange={(e) => save({ shared: e.target.checked })} />
-            </label>
+            {mine && (
+              <label className="switch">Keep private
+                <input type="checkbox" checked={doc.private || !!doc.folder_private}
+                       disabled={!editable || doc.folder_private}
+                       onChange={(e) => save({ private: e.target.checked })} />
+              </label>
+            )}
           </div>
+          {mine && doc.folder_private && (
+            <p className="muted small">Private because your {types[doc.doc_type]} folder is private.</p>
+          )}
 
           <p className="muted small">
             {family.find((f) => f.id === doc.owner_id)?.name} added this on {day(null, doc.created_at)} · {size(doc.size)}

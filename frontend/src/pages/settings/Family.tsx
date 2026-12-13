@@ -60,7 +60,7 @@ export default function Family() {
         <button className="button">Add to family</button>
       </form>
       {error && <p className="error">{error}</p>}
-      <p className="muted small">Everyone’s documents are private to them unless they share them. That includes from admins in the app, though whoever runs the server can reach the files.</p>
+      <p className="muted small">The family can see each other’s documents. Anyone can keep a document or a folder private, which hides it from others in the app, admins included. Whoever runs the server can still reach the files.</p>
     </>
   )
 }

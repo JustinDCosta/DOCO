@@ -25,7 +25,7 @@ class Page(BaseModel):
 class Finish(BaseModel):
     pages: list[Page] = Field(min_length=1, max_length=60)
     title: str = Field("", max_length=160)
-    shared: bool = False
+    private: bool = False
 
 
 def _folder(user):
@@ -81,7 +81,7 @@ def finish(body: Finish, user=Depends(current_user)):
     images = [_render(user, p) for p in body.pages]
     pdf = img2pdf.convert(images)
     name = f"Scan {time.strftime('%Y-%m-%d %H%M')}.pdf"
-    doc_id, duplicate = library.add(user["id"], name, pdf, shared=body.shared, title=body.title.strip())
+    doc_id, duplicate = library.add(user["id"], name, pdf, private=body.private, title=body.title.strip())
     for p in body.pages:
         (_folder(user) / f"{p.id}.jpg").unlink(missing_ok=True)
     return {"id": doc_id, "duplicate": duplicate}

@@ -46,12 +46,19 @@ def test_opting_out_means_nothing_is_sent(admin, model):
     assert admin.post("/api/ask", json={"question": "what is my policy?"}).status_code == 403
 
 
-def test_answers_cite_only_visible_documents(admin, member, model):
-    add(admin, b"secret salary figures", "salary.txt")
-    model[1]["text"] = "Nothing to report [1]."
+def test_ask_looks_at_one_person_and_skips_private(admin, member, model):
+    add(admin, b"salary figures", "salary.txt")
+    model[1]["text"] = "Found it [1]."
     model[0].clear()
-    res = member.post("/api/ask", json={"question": "what is the salary?"}).json()
-    assert res["sources"] == [] and model[0] == []
+    # Your own documents unless you pick someone.
+    assert member.post("/api/ask", json={"question": "what is the salary?"}).json()["sources"] == []
+    assert model[0] == []
+    theirs = {"question": "what is the salary?", "owner": 1}
+    assert len(member.post("/api/ask", json=theirs).json()["sources"]) == 1
+    admin.patch("/api/documents/1", json={"private": True})
+    model[0].clear()
+    assert member.post("/api/ask", json=theirs).json()["sources"] == []
+    assert model[0] == []
 
 
 def test_saved_key_is_not_sent_to_a_new_address(admin, model):

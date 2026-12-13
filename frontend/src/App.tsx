@@ -76,7 +76,7 @@ export default function App() {
       <Shell>
         <Routes>
           <Route path="/" element={<Home />} />
-          <Route path="/library" element={<Library />} />
+          <Route path="/library/:person?/:folder?" element={<Library />} />
           <Route path="/documents/:id" element={<Document />} />
           <Route path="/scan" element={<Scan />} />
           <Route path="/ask" element={<Ask />} />
