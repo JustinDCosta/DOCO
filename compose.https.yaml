@@ -1,0 +1,21 @@
+# Optional: a real https address on your home network, using a free DuckDNS name.
+# Enable it in .env with COMPOSE_FILE=compose.yaml:compose.https.yaml
+services:
+  https:
+    build: ./deploy/caddy
+    image: doco-https:latest
+    container_name: doco-https
+    restart: unless-stopped
+    ports:
+      - "${DOCO_LAN_IP:?set DOCO_LAN_IP in .env}:8444:8444"
+    environment:
+      DOCO_DOMAIN: ${DOCO_DOMAIN:?set DOCO_DOMAIN in .env}
+      DUCKDNS_TOKEN: ${DUCKDNS_TOKEN:?set DUCKDNS_TOKEN in .env}
+    volumes:
+      - ./deploy/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - https_data:/data
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  https_data:
