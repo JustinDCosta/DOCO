@@ -30,8 +30,12 @@ def restore(backup: Path, data: Path) -> int:
     for sidecar in backup.rglob("*.json"):
         pdf = sidecar.with_suffix(".pdf")
         try:
-            doc_id = json.loads(sidecar.read_text())["id"]
+            meta = json.loads(sidecar.read_text())
+            doc_id, sha = meta["id"], meta["sha256"]
         except (ValueError, KeyError):
+            continue
+        # Files newer than the snapshot would attach to whatever reuses their id.
+        if not database.execute("SELECT 1 FROM documents WHERE id = ? AND sha256 = ?", (doc_id, sha)).fetchone():
             continue
         if pdf.exists():
             shutil.copyfile(pdf, data / "archive" / f"{doc_id}.pdf")

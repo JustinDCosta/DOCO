@@ -93,6 +93,7 @@ def _sync_drive(account_id: int, limit: int) -> int:
         for doc, row in work:
             path = layout.relative_path(doc, doc["owner_name"])
             try:
+                disk.check_source(doc)
                 ids = (row["remote_id"] if row else "").split(",") + [""]
                 file_id = client.upload(path, library.best_file(doc).read_bytes(), ids[0])
                 meta_id = client.upload(path.rsplit(".", 1)[0] + ".json",
@@ -115,11 +116,18 @@ def run(limit: int = 20) -> int:
     return done
 
 
-def snapshots() -> None:
-    """A daily copy of the database next to the files, on every target."""
+def snapshots(changed: bool = False) -> None:
+    """A copy of the database next to the files, on every target.
+
+    Taken daily, and again whenever new copies were just made.
+    """
     today = date.today().isoformat()
     if db.one("SELECT 1 FROM documents LIMIT 1") is None:
         return
+    if changed:
+        # Forgetting today's stamp also means a failed or offline target is retried.
+        for target in targets():
+            db.set_setting(f"snapshot:{target}", "")
     for name, root in config.mirrors.items():
         key = f"snapshot:disk:{name}"
         if db.get_setting(key) != today and disk.available(root):
@@ -160,7 +168,14 @@ def verify() -> int:
             continue
         for row in db.query("SELECT * FROM copies WHERE target = ? AND error = ''", f"disk:{name}"):
             doc = documents.get(row["document_id"])
-            if doc and not disk.intact(root, doc, row["path"]):
+            if not doc:
+                continue
+            if disk.intact(root, doc, row["path"]):
+                # Searchable PDFs read by an earlier version have no recorded hash yet.
+                source = library.best_file(doc)
+                if source != library.original_path(doc) and not db.get_setting(f"archive_sha:{doc['id']}"):
+                    disk.remember_archive(doc["id"])
+            else:
                 db.execute("UPDATE copies SET signature = '' WHERE document_id = ? AND target = ?",
                            row["document_id"], row["target"])
                 repaired += 1

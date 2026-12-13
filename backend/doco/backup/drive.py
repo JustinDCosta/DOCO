@@ -80,6 +80,7 @@ class Drive:
     def __init__(self, account) -> None:
         self.id = account["id"]
         self.folders: dict[str, str] = json.loads(account["folders"])
+        self.checked: set[str] = set()
         client_id, client_secret = credentials()
         self.http = _client()
         token = _check(self.http.post(TOKEN_URL, data={
@@ -97,12 +98,27 @@ class Drive:
         parent, walked = "root", ""
         for part in full.split("/"):
             walked = f"{walked}/{part}" if walked else part
+            if walked in self.folders and walked not in self.checked:
+                self._drop_if_trashed(walked)
             if walked not in self.folders:
                 res = _check(self.http.post(API, json={"name": part, "mimeType": FOLDER, "parents": [parent]}))
                 self.folders[walked] = res.json()["id"]
                 db.update("drive_accounts", self.id, folders=json.dumps(self.folders))
+            self.checked.add(walked)
             parent = self.folders[walked]
         return parent
+
+    def _drop_if_trashed(self, walked: str) -> None:
+        """Drive happily accepts uploads into a trashed folder, so ask first."""
+        res = self.http.get(f"{API}/{self.folders[walked]}", params={"fields": "trashed"})
+        if res.status_code != 404 and not _check(res).json().get("trashed"):
+            return
+        self.folders = {k: v for k, v in self.folders.items() if k != walked and not k.startswith(walked + "/")}
+        db.update("drive_accounts", self.id, folders=json.dumps(self.folders))
+        # Whatever was copied in there needs copying again.
+        inside = walked[len("DOCO/"):] + "/" if "/" in walked else ""
+        db.execute("UPDATE copies SET signature = '' WHERE target = ? AND substr(path, 1, ?) = ?",
+                   f"drive:{self.id}", len(inside), inside)
 
     def forget_folders(self) -> None:
         """Someone deleted a folder in Drive; rebuild as needed."""

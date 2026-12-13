@@ -53,8 +53,10 @@ def types():
 
 @router.post("/documents", status_code=201)
 def upload(files: list[UploadFile] = File(...), shared: bool = Form(False), user=Depends(current_user)):
+    if len(files) > 50:
+        raise HTTPException(413, "Add up to 50 files at a time. Nothing was added.")
     out = []
-    for f in files[:50]:
+    for f in files:
         doc_id, duplicate = library.add(user["id"], f.filename, f.file.read(), shared=shared)
         out.append({"id": doc_id, "duplicate": duplicate})
     return out

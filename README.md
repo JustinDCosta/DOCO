@@ -57,7 +57,7 @@ DOCO/
   Family/...
   Removed/...        anything that was binned
   _originals/        files exactly as they were added (disks only)
-  _database/         daily database snapshots
+  _database/         database snapshots, daily and after new copies
 ```
 
 You can browse it without DOCO. To rebuild a whole server from one disk:
