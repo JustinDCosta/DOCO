@@ -136,8 +136,12 @@ def snapshots() -> None:
         try:
             disk.snapshot_database(local)
             client = drive.Drive(account)
+            # One file per weekday, overwritten, so Drive never fills up with them.
+            weekday = date.today().strftime("%a").lower()
+            slot = f"drive_snapshot:{account['id']}:{weekday}"
             try:
-                client.upload(f"_database/doco-{today}.db", local.read_bytes())
+                file_id = client.upload(f"_database/doco-{weekday}.db", local.read_bytes(), db.get_setting(slot))
+                db.set_setting(slot, file_id)
             finally:
                 client.close()
             db.set_setting(key, today)
