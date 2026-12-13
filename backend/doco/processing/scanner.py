@@ -88,6 +88,8 @@ def detect(img: np.ndarray) -> list[list[float]] | None:
                 best, best_score = pts, score
     if best is None:
         return None
+    # Step just inside the edge so no table shows around the page.
+    best = best + (best.mean(axis=0) - best) * 0.012
     return [[float(np.clip(x / sw, 0, 1)), float(np.clip(y / sh, 0, 1))] for x, y in best]
 
 
