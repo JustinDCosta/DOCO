@@ -5,6 +5,7 @@ import time
 
 from . import db
 from .api.scan import clear_abandoned
+from .backup import sync
 from .processing import pipeline
 
 log = logging.getLogger("doco.worker")
@@ -25,21 +26,26 @@ def run_once() -> bool:
     """Do one piece of work. Returns False when there was nothing to do."""
     doc_id = next_document()
     if doc_id is None:
-        return False
+        return sync.run() > 0
     pipeline.process(doc_id)
     return True
 
 
 def _loop() -> None:
     db.execute("UPDATE documents SET status = 'queued' WHERE status = 'processing'")
-    last_tidy = 0.0
+    last_tidy = last_verify = 0.0
     while not _stop.is_set():
         try:
             if run_once():
                 continue
             if time.time() - last_tidy > 3600:
                 clear_abandoned()
+                sync.snapshots()
                 last_tidy = time.time()
+            # Once a day, read the copies back to catch rot or missing files.
+            if time.time() - max(last_verify, float(db.get_setting("last_verify", "0"))) > 86400:
+                last_verify = time.time()
+                sync.verify()
         except Exception:
             log.exception("Background work failed")
         _wake.wait(3)
