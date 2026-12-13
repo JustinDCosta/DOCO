@@ -12,6 +12,7 @@ import img2pdf
 import pypdfium2 as pdfium
 
 from .. import db, library
+from ..ai import service as ai
 from ..config import config
 from . import classify, scanner
 
@@ -115,6 +116,13 @@ def process(doc_id: int) -> None:
         fields = sort(doc, text)
         fields["sorted_by"] = "rules"
         apply(doc_id, fields)
+        try:
+            better = ai.sort(doc, text)
+            if better:
+                apply(doc_id, {**better[0], "sorted_by": better[1]})
+        except Exception as exc:
+            # The rule based result stands; AI is only ever a bonus.
+            log.warning("AI sorting failed for document %s: %s", doc_id, exc)
         db.update("documents", doc_id, status="failed" if warning else "ready", error=warning)
     except Exception:
         log.exception("Could not process document %s", doc_id)
