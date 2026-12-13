@@ -13,6 +13,7 @@ import pypdfium2 as pdfium
 
 from .. import db, library
 from ..ai import service as ai
+from ..backup import disk
 from ..config import config
 from . import classify, scanner
 
@@ -52,6 +53,7 @@ def ocr(source: Path, target: Path) -> str:
                 return "This PDF is password protected, so its text can't be read."
             return "The text in this document couldn't be read."
         shutil.move(out, target)
+    disk.remember_archive(int(target.stem))
     return ""
 
 
@@ -71,6 +73,7 @@ def extract(doc) -> tuple[str, int, str]:
             if warning:
                 target.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy(source, target)
+                disk.remember_archive(doc["id"])
         else:
             warning = ocr(source, target)
     readable = target if target.exists() else source

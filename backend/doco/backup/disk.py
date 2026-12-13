@@ -36,16 +36,33 @@ def copy_verified(source: Path, target: Path) -> None:
     part.replace(target)
 
 
+def remember_archive(doc_id: int) -> None:
+    """Note what a searchable PDF looked like, so later damage can be told apart."""
+    db.set_setting(f"archive_sha:{doc_id}", file_hash(config.archive / f"{doc_id}.pdf"))
+
+
+def check_source(doc) -> None:
+    """Refuse to copy a damaged main file over copies that may still be good."""
+    source = library.best_file(doc)
+    original = source == library.original_path(doc)
+    expected = doc["sha256"] if original else db.get_setting(f"archive_sha:{doc['id']}")
+    if expected and file_hash(source) != expected:
+        raise OSError("The main copy is damaged, so the backups were left as they are.")
+
+
 def original_copy(root: Path, doc) -> Path:
     return root / "_originals" / doc["sha256"][:2] / library.original_path(doc).name
 
 
 def put(root: Path, doc, relative: str, sidecar: bytes, previous: str | None) -> None:
     target = root / relative
+    check_source(doc)
     copy_verified(library.best_file(doc), target)
     target.with_suffix(".json").write_bytes(sidecar)
     original = original_copy(root, doc)
     if not original.exists() or file_hash(original) != doc["sha256"]:
+        if file_hash(library.original_path(doc)) != doc["sha256"]:
+            raise OSError("The main copy is damaged, so the backups were left as they are.")
         copy_verified(library.original_path(doc), original)
     if previous and previous != relative:
         old = root / previous

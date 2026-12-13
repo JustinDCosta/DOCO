@@ -8,6 +8,8 @@ class Config:
         self.data_dir = Path(os.getenv("DOCO_DATA", "data")).resolve()
         # "name=/path,name=/path": extra copies, ideally one per physical disk.
         self.mirrors = _parse_mirrors(os.getenv("DOCO_MIRRORS", ""))
+        # On a server the library folder must carry the volume marker, as the mirrors do.
+        self.require_marker = os.getenv("DOCO_REQUIRE_MARKER") == "1"
         self.ocr_langs = os.getenv("DOCO_OCR_LANGS", "eng")
         self.web_dir = Path(os.getenv("DOCO_WEB", "../frontend/dist")).resolve()
         self.public_url = os.getenv("DOCO_PUBLIC_URL", "").rstrip("/")

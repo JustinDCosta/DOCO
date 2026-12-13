@@ -28,7 +28,7 @@ def run_once() -> bool:
     if doc_id is None:
         copied = sync.run()
         if copied:
-            sync.snapshots()
+            sync.snapshots(changed=True)
         return copied > 0
     pipeline.process(doc_id)
     return True

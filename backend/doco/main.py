@@ -8,11 +8,18 @@ from fastapi.responses import FileResponse, JSONResponse
 from . import db, worker
 from .ai import service as ai_service
 from .api import ai, auth, documents, scan, storage
+from .backup import disk
 from .config import config
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    # Before anything is created: a blank library would offer the admin account
+    # to whoever visits first.
+    if config.require_marker and not disk.available(config.data_dir):
+        raise RuntimeError(
+            f"No {disk.MARKER} in {config.data_dir}, so the library disk is probably not mounted. "
+            "Not starting. For a new install run ./scripts/deploy.sh --init.")
     db.init()
     ai_service.seed_from_environment()
     if config.worker:

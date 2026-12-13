@@ -85,6 +85,8 @@ def test_drive_upload(admin, monkeypatch):
         url = str(request.url)
         if url == drive.TOKEN_URL:
             return httpx.Response(200, json={"access_token": "t"})
+        if request.method == "GET":
+            return httpx.Response(200, json={"trashed": False})
         if request.method == "PUT":
             return httpx.Response(200, json={"id": f"file{len(created)}"})
         name = json.loads(request.content)["name"]
