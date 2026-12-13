@@ -1,13 +1,17 @@
 """The library: upload, browse, edit, download."""
+import io
 import json
 import re
 from datetime import date, timedelta
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+import pypdfium2 as pdfium
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field, field_validator
 
 from .. import db, library
+from ..config import config
+from ..processing.pipeline import pdf_lock
 from ..security import current_user
 
 router = APIRouter(prefix="/api")
@@ -148,3 +152,29 @@ def download(doc_id: int, original: bool = False, inline: bool = False, user=Dep
     media = "application/pdf" if path.suffix == ".pdf" else doc["mime"]
     return FileResponse(path, media_type=media, filename=name,
                         content_disposition_type="inline" if inline else "attachment")
+
+
+@router.get("/documents/{doc_id}/pages/{number}")
+def page_image(doc_id: int, number: int, small: bool = False, user=Depends(current_user)):
+    """A page as a JPEG, so phones can show documents without a PDF viewer."""
+    doc = library.get(user, doc_id, trashed=True)
+    path = library.best_file(doc)
+    if path.suffix != ".pdf" or not path.exists():
+        raise HTTPException(404, "No preview for this document.")
+    width = 420 if small else 1400
+    cached = config.previews / f"{doc_id}-{number}-{width}-{int(path.stat().st_mtime)}.jpg"
+    if not cached.exists():
+        with pdf_lock:
+            pdf = pdfium.PdfDocument(path)
+            try:
+                if not 0 <= number < len(pdf):
+                    raise HTTPException(404, "No such page.")
+                page = pdf[number]
+                image = page.render(scale=min(width / page.get_width(), 4)).to_pil()
+            finally:
+                pdf.close()
+        buffer = io.BytesIO()
+        image.convert("RGB").save(buffer, "JPEG", quality=82)
+        cached.write_bytes(buffer.getvalue())
+    return Response(cached.read_bytes(), media_type="image/jpeg",
+                    headers={"Cache-Control": "private, max-age=3600"})
