@@ -83,14 +83,15 @@ def sort(doc, text: str) -> tuple[dict, str] | None:
     return _clean(_json_object(reply)), provider["name"]
 
 
-def ask(user, question: str) -> dict:
+def ask(user, question: str, owner: int | None = None) -> dict:
     provider = default_provider()
     if not provider:
         raise providers.AIError("No AI provider is set up yet.")
     cond, args = library.visible(user)
-    # Shared documents stay out if their owner has turned AI off.
+    # One person at a time, and never someone who has turned AI off.
     base = (f"SELECT d.* FROM documents d JOIN users u ON u.id = d.owner_id AND u.ai_enabled = 1 "
-            f"{{join}} WHERE {cond} AND d.deleted_at IS NULL")
+            f"{{join}} WHERE {cond} AND d.owner_id = ? AND d.deleted_at IS NULL")
+    args.append(owner or user["id"])
     stop = {"what", "when", "where", "which", "who", "how", "the", "is", "my", "our", "does", "did", "was",
             "for", "and", "are", "of", "do", "much", "me", "in", "on", "to"}
     words = " ".join(w for w in re.findall(r"\w+", question.lower()) if w not in stop and len(w) > 1)

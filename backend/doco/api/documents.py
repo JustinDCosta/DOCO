@@ -29,7 +29,7 @@ class Edit(BaseModel):
     amount: str | None = Field(None, max_length=40)
     tags: list[str] | None = None
     notes: str | None = Field(None, max_length=5000)
-    shared: bool | None = None
+    private: bool | None = None
 
     @field_validator("doc_type")
     @classmethod
@@ -52,12 +52,12 @@ def types():
 
 
 @router.post("/documents", status_code=201)
-def upload(files: list[UploadFile] = File(...), shared: bool = Form(False), user=Depends(current_user)):
+def upload(files: list[UploadFile] = File(...), private: bool = Form(False), user=Depends(current_user)):
     if len(files) > 50:
         raise HTTPException(413, "Add up to 50 files at a time. Nothing was added.")
     out = []
     for f in files:
-        doc_id, duplicate = library.add(user["id"], f.filename, f.file.read(), shared=shared)
+        doc_id, duplicate = library.add(user["id"], f.filename, f.file.read(), private=private)
         out.append({"id": doc_id, "duplicate": duplicate})
     return out
 
@@ -72,18 +72,58 @@ def share_target(files: list[UploadFile] = File(...), user=Depends(current_user)
 
 @router.get("/documents")
 def list_documents(q: str = "", type: str = "", owner: int | None = None, year: str = "",
-                   shared: bool | None = None, trash: bool = False, limit: int = 60, offset: int = 0,
+                   trash: bool = False, limit: int = 60, offset: int = 0,
                    user=Depends(current_user)):
     rows, total = library.search(
-        user, q=q, doc_type=type, owner=owner, year=year, shared=shared, trash=trash,
+        user, q=q, doc_type=type, owner=owner, year=year, trash=trash,
         limit=min(max(limit, 1), 200), offset=max(offset, 0),
     )
     return {"total": total, "items": [library.to_dict(r) for r in rows]}
 
 
+class Folder(BaseModel):
+    private: bool
+
+
+@router.get("/people")
+def people(user=Depends(current_user)):
+    """Everyone in the family, with how many of their documents you can open."""
+    cond, args = library.visible(user)
+    counts = {r["owner_id"]: r["n"] for r in db.query(
+        f"SELECT d.owner_id, count(*) AS n FROM documents d WHERE {cond} AND d.deleted_at IS NULL "
+        "GROUP BY d.owner_id", *args)}
+    return [{"id": u["id"], "name": u["name"], "count": counts.get(u["id"], 0)}
+            for u in db.query("SELECT id, name FROM users ORDER BY id != ?, created_at", user["id"])]
+
+
+@router.get("/folders")
+def folders(owner: int | None = None, user=Depends(current_user)):
+    """One folder per type. You also see your own empty private folders."""
+    owner = owner or user["id"]
+    cond, args = library.visible(user)
+    counts = {r["doc_type"]: r["n"] for r in db.query(
+        f"SELECT d.doc_type, count(*) AS n FROM documents d WHERE {cond} AND d.owner_id = ? "
+        "AND d.deleted_at IS NULL GROUP BY d.doc_type", *args, owner)}
+    closed = library.private_folders(owner) if owner == user["id"] else set()
+    return [{"type": t, "count": counts.get(t, 0), "private": t in closed}
+            for t in library.TYPES if t in counts or t in closed]
+
+
+@router.put("/folders/{doc_type}")
+def set_folder(doc_type: str, body: Folder, user=Depends(current_user)):
+    if doc_type not in library.TYPES:
+        raise HTTPException(404, "No such folder.")
+    if body.private:
+        db.execute("INSERT OR IGNORE INTO private_folders (owner_id, doc_type) VALUES (?, ?)", user["id"], doc_type)
+    else:
+        db.execute("DELETE FROM private_folders WHERE owner_id = ? AND doc_type = ?", user["id"], doc_type)
+    return {"ok": True}
+
+
 @router.get("/overview")
 def overview(user=Depends(current_user)):
-    cond, args = library.visible(user)
+    """The home screen: your own documents."""
+    cond, args = "d.owner_id = ?", [user["id"]]
     base = f"FROM documents d WHERE {cond} AND d.deleted_at IS NULL"
     soon = (date.today() + timedelta(days=90)).isoformat()
     past = (date.today() - timedelta(days=30)).isoformat()
@@ -125,8 +165,8 @@ def edit(doc_id: int, body: Edit, user=Depends(current_user)):
             del changes[key]
     if "tags" in changes:
         changes["tags"] = json.dumps(sorted({t.strip()[:30] for t in changes["tags"] if t.strip()})[:20])
-    if "shared" in changes:
-        changes["shared"] = int(changes["shared"])
+    if "private" in changes:
+        changes["private"] = int(changes["private"])
     db.update("documents", doc_id, **changes, locked=json.dumps(sorted(locked)), updated_at=db.now())
     return show(doc_id, user)
 

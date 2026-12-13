@@ -58,7 +58,7 @@ def best_file(doc) -> Path:
     return pdf if pdf.exists() else original_path(doc)
 
 
-def add(owner_id: int, filename: str, data: bytes, *, shared: bool = False, title: str = "") -> tuple[int, bool]:
+def add(owner_id: int, filename: str, data: bytes, *, private: bool = False, title: str = "") -> tuple[int, bool]:
     """Store a file. Returns (document id, already_had_it)."""
     if not data:
         raise HTTPException(400, "That file is empty.")
@@ -83,7 +83,7 @@ def add(owner_id: int, filename: str, data: bytes, *, shared: bool = False, titl
 
     stem = re.sub(r"[_\-]+", " ", Path(filename).stem).strip() or "Untitled"
     doc_id = db.insert(
-        "documents", owner_id=owner_id, shared=int(shared), title=(title or stem)[:160],
+        "documents", owner_id=owner_id, private=int(private), title=(title or stem)[:160],
         original_name=filename, mime=mime, size=len(data), sha256=sha,
         locked=json.dumps(["title"] if title else []), created_at=db.now(), updated_at=db.now(),
     )
@@ -93,9 +93,19 @@ def add(owner_id: int, filename: str, data: bytes, *, shared: bool = False, titl
 def visible(user, alias: str = "d") -> tuple[str, list]:
     """SQL condition limiting rows to what this person may see.
 
-    Admins manage the server but don't get to browse other people's papers.
+    The family sees each other's documents, except those marked private or kept
+    in a private folder. Admins get no exception. Other people's documents only
+    appear once filed, because until then we don't know which folder they're in.
     """
-    return f"({alias}.owner_id = ? OR {alias}.shared = 1)", [user["id"]]
+    return (
+        f"({alias}.owner_id = ? OR ({alias}.private = 0 AND {alias}.deleted_at IS NULL "
+        f"AND {alias}.status IN ('ready', 'failed') AND NOT EXISTS (SELECT 1 FROM private_folders p "
+        f"WHERE p.owner_id = {alias}.owner_id AND p.doc_type = {alias}.doc_type)))"
+    ), [user["id"]]
+
+
+def private_folders(owner_id: int) -> set[str]:
+    return {r["doc_type"] for r in db.query("SELECT doc_type FROM private_folders WHERE owner_id = ?", owner_id)}
 
 
 def get(user, doc_id: int, *, write: bool = False, trashed: bool = False):
@@ -116,10 +126,11 @@ def to_dict(doc, *, full: bool = False) -> dict:
             "created_at", "deleted_at",
         )
     }
-    out["shared"] = bool(doc["shared"])
+    out["private"] = bool(doc["private"])
     out["tags"] = json.loads(doc["tags"])
     if full:
-        out.update(notes=doc["notes"], text=doc["text"], original_name=doc["original_name"])
+        out.update(notes=doc["notes"], text=doc["text"], original_name=doc["original_name"],
+                   folder_private=doc["doc_type"] in private_folders(doc["owner_id"]))
     return out
 
 
@@ -130,7 +141,7 @@ def match_expression(text: str, *, any_word: bool = False) -> str:
 
 
 def search(user, *, q: str = "", doc_type: str = "", owner: int | None = None, year: str = "",
-           shared: bool | None = None, trash: bool = False, limit: int = 60, offset: int = 0):
+           trash: bool = False, limit: int = 60, offset: int = 0):
     cond, args = visible(user)
     where = [cond, "d.deleted_at IS NOT NULL" if trash else "d.deleted_at IS NULL"]
     if trash:
@@ -151,9 +162,6 @@ def search(user, *, q: str = "", doc_type: str = "", owner: int | None = None, y
     if owner:
         where.append("d.owner_id = ?")
         args.append(owner)
-    if shared is not None:
-        where.append("d.shared = ?")
-        args.append(int(shared))
     if year:
         where.append("substr(COALESCE(d.doc_date, date(d.created_at, 'unixepoch')), 1, 4) = ?")
         args.append(year)

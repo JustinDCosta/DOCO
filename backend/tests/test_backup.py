@@ -43,12 +43,12 @@ def test_every_disk_gets_a_readable_copy(admin, mirrors):
 
 def test_edits_move_copies_and_deleting_keeps_them(admin, mirrors):
     doc_id = add(admin)
-    admin.patch(f"/api/documents/{doc_id}", json={"title": "Landlord letter", "shared": True})
+    admin.patch(f"/api/documents/{doc_id}", json={"title": "Landlord letter", "private": True})
     worker.run_once()
-    assert files(mirrors["alpha"]) == [f"Family/2026/Other/2026-03-04 Landlord letter [{doc_id}].txt"]
+    assert files(mirrors["alpha"]) == [f"Sam/2026/Other/2026-03-04 Landlord letter [{doc_id}].txt"]
     admin.delete(f"/api/documents/{doc_id}")
     worker.run_once()
-    assert files(mirrors["alpha"]) == [f"Removed/Family/2026/Other/2026-03-04 Landlord letter [{doc_id}].txt"]
+    assert files(mirrors["alpha"]) == [f"Removed/Sam/2026/Other/2026-03-04 Landlord letter [{doc_id}].txt"]
 
 
 def test_an_unmounted_disk_is_left_alone(admin, mirrors):

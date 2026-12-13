@@ -25,7 +25,7 @@ CREATE TABLE IF NOT EXISTS sessions (
 CREATE TABLE IF NOT EXISTS documents (
   id INTEGER PRIMARY KEY,
   owner_id INTEGER NOT NULL REFERENCES users(id),
-  shared INTEGER NOT NULL DEFAULT 0,
+  private INTEGER NOT NULL DEFAULT 0,
   title TEXT NOT NULL,
   doc_type TEXT NOT NULL DEFAULT 'other',
   correspondent TEXT NOT NULL DEFAULT '',
@@ -71,6 +71,12 @@ CREATE TRIGGER IF NOT EXISTS documents_au AFTER UPDATE ON documents BEGIN
   VALUES (new.id, new.title, new.correspondent, new.tags, new.summary, new.notes, new.text);
 END;
 
+-- Folders a person has closed to the rest of the family. A folder is a type.
+CREATE TABLE IF NOT EXISTS private_folders (
+  owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  doc_type TEXT NOT NULL,
+  PRIMARY KEY (owner_id, doc_type)
+);
 CREATE TABLE IF NOT EXISTS providers (
   id INTEGER PRIMARY KEY,
   name TEXT NOT NULL,
@@ -121,6 +127,12 @@ def connect() -> sqlite3.Connection:
 
 def init() -> None:
     connect().executescript(SCHEMA)
+    # Early installs had opt-in sharing instead of opt-in privacy.
+    columns = {r["name"] for r in query("PRAGMA table_info(documents)")}
+    if "private" not in columns:
+        execute("ALTER TABLE documents ADD COLUMN private INTEGER NOT NULL DEFAULT 0")
+    if "shared" in columns:
+        execute("ALTER TABLE documents DROP COLUMN shared")
 
 
 def query(sql: str, *args) -> list[sqlite3.Row]:
