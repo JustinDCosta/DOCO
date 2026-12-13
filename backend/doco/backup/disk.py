@@ -80,7 +80,11 @@ def snapshot_database(destination: Path) -> None:
         target.execute("PRAGMA journal_mode=DELETE")
     finally:
         target.close()
-    shutil.move(part, destination)
+    # Plain content copy: NTFS drives don't take Unix permissions.
+    staging = destination.with_suffix(".part")
+    shutil.copyfile(part, staging)
+    staging.replace(destination)
+    part.unlink()
 
 
 def snapshot(root: Path, today: date | None = None) -> None:

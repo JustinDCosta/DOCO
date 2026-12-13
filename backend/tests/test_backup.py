@@ -97,7 +97,9 @@ def test_drive_upload(admin, monkeypatch):
     db.insert("drive_accounts", email="a@b.c", refresh_token=security.seal("r"), created_at=db.now())
     add(admin)
     assert created[:4] == ["DOCO", "Sam", "2026", "Other"]
-    assert [n.rsplit(".", 1)[1] for n in created[4:]] == ["txt", "json"]
+    assert [n.rsplit(".", 1)[1] for n in created[4:6]] == ["txt", "json"]
+    # The first copies are followed straight away by a database snapshot.
+    assert created[-1].startswith("doco-") and created[-1].endswith(".db")
 
 
 def test_members_cannot_see_storage(member):

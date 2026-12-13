@@ -1,0 +1,28 @@
+services:
+  doco:
+    build: .
+    image: doco:latest
+    container_name: doco
+    restart: unless-stopped
+    ports:
+      - "${DOCO_PORT:-8095}:8000"
+    environment:
+      DOCO_PUBLIC_URL: ${DOCO_PUBLIC_URL:-}
+      DOCO_OCR_LANGS: ${DOCO_OCR_LANGS:-eng}
+      DOCO_MIRRORS: ${DOCO_MIRRORS:-Second disk=/mirrors/a,Third disk=/mirrors/b}
+      # Optional: sets up the first AI provider. Editable later in Settings.
+      DOCO_AI_NAME: ${DOCO_AI_NAME:-OmniBridge}
+      DOCO_AI_BASE_URL: ${DOCO_AI_BASE_URL:-}
+      DOCO_AI_KEY: ${DOCO_AI_KEY:-}
+      DOCO_AI_MODEL: ${DOCO_AI_MODEL:-}
+      DOCO_AI_EFFORT: ${DOCO_AI_EFFORT:-}
+      TZ: ${TZ:-UTC}
+    volumes:
+      - ${DOCO_LIBRARY:?set DOCO_LIBRARY in .env}:/data
+      - ${DOCO_MIRROR_A:?set DOCO_MIRROR_A in .env}:/mirrors/a
+      - ${DOCO_MIRROR_B:?set DOCO_MIRROR_B in .env}:/mirrors/b
+    mem_limit: 3g
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL

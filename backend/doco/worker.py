@@ -26,7 +26,10 @@ def run_once() -> bool:
     """Do one piece of work. Returns False when there was nothing to do."""
     doc_id = next_document()
     if doc_id is None:
-        return sync.run() > 0
+        copied = sync.run()
+        if copied:
+            sync.snapshots()
+        return copied > 0
     pipeline.process(doc_id)
     return True
 
