@@ -6,7 +6,7 @@ from datetime import date, timedelta
 
 import pypdfium2 as pdfium
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, RedirectResponse
 from pydantic import BaseModel, Field, field_validator
 
 from .. import db, library
@@ -58,6 +58,14 @@ def upload(files: list[UploadFile] = File(...), shared: bool = Form(False), user
         doc_id, duplicate = library.add(user["id"], f.filename, f.file.read(), shared=shared)
         out.append({"id": doc_id, "duplicate": duplicate})
     return out
+
+
+@router.post("/share-target", include_in_schema=False)
+def share_target(files: list[UploadFile] = File(...), user=Depends(current_user)):
+    """Where "Share to DOCO" from the phone's share sheet lands."""
+    added = upload(files, False, user)
+    where = f"/documents/{added[0]['id']}" if len(added) == 1 else "/library"
+    return RedirectResponse(where, status_code=303)
 
 
 @router.get("/documents")
