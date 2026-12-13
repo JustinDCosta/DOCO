@@ -6,7 +6,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse
 
 from . import db, worker
-from .api import auth, documents, scan
+from .api import auth, documents, scan, storage
 from .config import config
 
 
@@ -23,6 +23,7 @@ app = FastAPI(title="DOCO", lifespan=lifespan, docs_url=None, redoc_url=None, op
 app.include_router(auth.router)
 app.include_router(documents.router)
 app.include_router(scan.router)
+app.include_router(storage.router)
 
 
 @app.middleware("http")
