@@ -47,7 +47,8 @@ export default function Backup() {
   const connect = () => run(async () => { window.location.href = (await api.get<{ url: string }>('/drive/start')).url })
 
   if (!data) return null
-  const secure = data.google.redirect_uri.startsWith('https://')
+  const address = new URL(data.google.redirect_uri).origin
+  const secure = address.startsWith('https://') && address === window.location.origin
 
   return (
     <>
@@ -85,7 +86,7 @@ export default function Backup() {
           <p className="muted small">You can connect more than one. Everyone’s documents go to each connected account, so only connect accounts you trust with them.</p>
         </>
       )}
-      {!secure && <p className="error">Open DOCO on its https address to connect Google.</p>}
+      {!secure && <p className="error">To connect Google, open DOCO at its https address{address.startsWith('https://') && <>: <a href={`${address}/settings/backup`}>{address}</a></>}.</p>}
       <details open={!data.google.configured}>
         <summary>{data.google.configured ? 'Change Google keys' : 'One-time setup, about 5 minutes'}</summary>
         <ol className="steps">
