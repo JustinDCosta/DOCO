@@ -44,6 +44,23 @@ sudo tailscale serve --bg --https=8444 http://127.0.0.1:8095
 
 Set `DOCO_PUBLIC_URL` to that address. Family members install Tailscale on their phones, join your network, and open it.
 
+### A secure address on your home network
+
+If you'd rather not need Tailscale at home, DOCO can serve https itself:
+
+1. Create a free name at [duckdns.org](https://www.duckdns.org) and set its IP to your server's local address, such as `192.168.1.10`.
+2. Add these to `.env`, then run `./scripts/deploy.sh`:
+
+```bash
+COMPOSE_FILE=compose.yaml:compose.https.yaml
+DOCO_DOMAIN=yourname.duckdns.org
+DUCKDNS_TOKEN=your-token
+DOCO_LAN_IP=192.168.1.10
+DOCO_PUBLIC_URL=https://yourname.duckdns.org:8444
+```
+
+The certificate comes from Let's Encrypt and renews by itself. The name points at a local address, so nothing is opened to the internet. Give the server a fixed address on your router, or the name will stop matching. A few routers refuse names that point to local addresses; if the page won't open, look for "DNS rebind protection".
+
 ### Google Drive
 
 In DOCO, go to **Settings, Storage and backup** and follow the steps there. You create your own Google credentials once, and DOCO asks only for the `drive.file` permission, so it can see nothing but what it uploaded.

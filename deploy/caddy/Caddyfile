@@ -1,0 +1,15 @@
+{
+	admin off
+	# Only the https port is served, nothing on 80.
+	auto_https disable_redirects
+}
+
+https://{$DOCO_DOMAIN}:8444 {
+	tls {
+		# Proves the name is ours through DNS, so the server stays unreachable
+		# from the internet.
+		dns duckdns {$DUCKDNS_TOKEN}
+		resolvers 1.1.1.1
+	}
+	reverse_proxy doco:8000
+}
