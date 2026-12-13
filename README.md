@@ -2,6 +2,13 @@
 
 A home for the family's paperwork. Scan it with your phone, find it in seconds, and keep it safe on your own server.
 
+![Home screen with upcoming expiry dates and recent documents](docs/screenshots/home.jpg)
+
+<p>
+  <img src="docs/screenshots/scan-edges.jpg" width="270" alt="Scanning: page corners found on a photo">
+  <img src="docs/screenshots/scan-result.jpg" width="270" alt="Scanning: the flattened, cleaned page">
+</p>
+
 ## What it does
 
 - **Scan** with the phone camera. Page edges are found for you, and you can drag the corners if not.
