@@ -78,6 +78,9 @@ def extract(doc) -> tuple[str, int, str]:
         text, pages = pdf_text(readable)
     except pdfium.PdfiumError:
         return "", 0, warning or "This PDF couldn't be opened."
+    # Signed PDFs can't be rewritten, but their own text is still fine.
+    if warning and doc["mime"] == "application/pdf" and text:
+        warning = ""
     return text, pages, warning
 
 
