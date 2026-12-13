@@ -5,20 +5,24 @@ from urllib.parse import urlsplit
 from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse
 
-from . import db
-from .api import auth, documents
+from . import db, worker
+from .api import auth, documents, scan
 from .config import config
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     db.init()
+    if config.worker:
+        worker.start()
     yield
+    worker.stop()
 
 
 app = FastAPI(title="DOCO", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 app.include_router(auth.router)
 app.include_router(documents.router)
+app.include_router(scan.router)
 
 
 @app.middleware("http")
