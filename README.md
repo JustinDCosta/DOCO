@@ -14,7 +14,7 @@ A home for the family's paperwork. Scan it with your phone, find it in seconds, 
 - **Scan** with the phone camera. Page edges are found for you, and you can drag the corners if not.
 - **Search** every word, including inside photos and scanned PDFs (text recognition runs on your server).
 - **Sorts itself** by type, sender and date, and shows what is about to expire.
-- **Family accounts.** Private by default, shared when you choose.
+- **Family accounts.** Browse each other's documents person by person, or keep a document or folder private.
 - **Ask questions** like "when does my passport expire?" using OmniBridge, OpenAI, Anthropic, Gemini or Ollama.
 - **Backups** to two more disks and to Google Drive, as ordinary folders of PDFs.
 - **Installs like an app** on iPhone, Android and desktop.
@@ -56,7 +56,7 @@ Each backup folder looks like this:
 DOCO/
   Sam/2026/Bills/2026-11-04 Electricity [12].pdf
   Sam/2026/Bills/2026-11-04 Electricity [12].json
-  Family/...
+  Riya/...
   Removed/...        anything that was binned
   _originals/        files exactly as they were added (disks only)
   _database/         database snapshots, daily and after new copies

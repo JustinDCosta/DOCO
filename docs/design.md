@@ -12,7 +12,8 @@ the family from whatever phone they have.
 - Scan with a phone camera, with page edges found automatically.
 - Read the text on the server, so every document is searchable.
 - File things by itself: type, date, sender, expiry. No folder chores.
-- Private by default. Sharing with the family is a deliberate step.
+- Open within the family, browsed one person at a time. Anyone can close a
+  document or a folder of their own.
 - Keep copies on three separate disks and on Google Drive.
 - The backups must make sense without DOCO: ordinary folders, ordinary PDFs.
 
