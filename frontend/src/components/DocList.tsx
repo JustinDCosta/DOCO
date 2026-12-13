@@ -1,4 +1,4 @@
-import { FileText, Users } from 'lucide-react'
+import { FileText, Lock } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import type { Doc } from '../api'
 import { useApp } from '../context'
@@ -39,7 +39,7 @@ export default function DocList({ docs, expiry = false }: { docs: Doc[]; expiry?
                 {expiry && doc.expiry_date
                   ? <b className="accent">{due(doc.expiry_date)}</b>
                   : <span>{day(doc.doc_date, doc.created_at)}</span>}
-                {doc.shared && <Users size={14} aria-label="Shared with family" />}
+                {doc.private && <Lock size={14} aria-label="Private" />}
               </span>
             </Link>
           </li>

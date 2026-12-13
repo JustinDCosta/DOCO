@@ -8,7 +8,7 @@ export type Doc = {
   doc_date: string | null; expiry_date: string | null; amount: string; summary: string
   mime: string; size: number; pages: number; status: 'queued' | 'processing' | 'ready' | 'failed'
   error: string; sorted_by: string; created_at: number; deleted_at: number | null
-  shared: boolean; tags: string[]; notes?: string; text?: string; original_name?: string
+  private: boolean; folder_private?: boolean; tags: string[]; notes?: string; text?: string; original_name?: string
 }
 
 export type Overview = {
@@ -53,9 +53,9 @@ export const api = {
   blob: (path: string, body: unknown) => send('POST', path, body).then((r) => r.blob()),
 }
 
-export function upload(files: Iterable<File>, shared = false) {
+export function upload(files: Iterable<File>, keepPrivate = false) {
   const form = new FormData()
   for (const f of files) form.append('files', f)
-  form.append('shared', String(shared))
+  form.append('private', String(keepPrivate))
   return api.post<{ id: number; duplicate: boolean }[]>('/documents', form)
 }
