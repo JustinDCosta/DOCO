@@ -6,13 +6,15 @@ from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse
 
 from . import db, worker
-from .api import auth, documents, scan, storage
+from .ai import service as ai_service
+from .api import ai, auth, documents, scan, storage
 from .config import config
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     db.init()
+    ai_service.seed_from_environment()
     if config.worker:
         worker.start()
     yield
@@ -24,6 +26,7 @@ app.include_router(auth.router)
 app.include_router(documents.router)
 app.include_router(scan.router)
 app.include_router(storage.router)
+app.include_router(ai.router)
 
 
 @app.middleware("http")
